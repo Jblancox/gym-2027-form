@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro GYM 2027</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
+    .card { max-width: 440px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+    h1 { margin: 0 0 16px; font-size: 1.3rem; color: #1e3a5f; text-align: center; }
+    label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 4px; color: #334155; }
+    input, select { width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; background: #fff; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button { width: 100%; margin-top: 18px; padding: 13px; border: none; border-radius: 10px; background: #1e3a5f; color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    #msg { margin-top: 12px; text-align: center; font-size: .9rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>GYM 2027 · Registro de Serie</h1>
+    <form id="gymForm">
+      <label for="fecha">Fecha</label>
+      <input type="date" id="fecha" required />
+
+      <div class="row">
+        <div>
+          <label for="semana">Semana</label>
+          <select id="semana" required></select>
+        </div>
+        <div>
+          <label for="dia">Día</label>
+          <select id="dia" required>
+            <option value="Lunes">Lunes (Lower A)</option>
+            <option value="Martes">Martes (Upper A)</option>
+            <option value="Jueves">Jueves (Lower B)</option>
+            <option value="Viernes">Viernes (Upper B)</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="ejercicio">Ejercicio</label>
+      <select id="ejercicio" required></select>
+
+      <div class="row">
+        <div>
+          <label for="serie">Serie</label>
+          <select id="serie" required>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </div>
+        <div>
+          <label for="peso">Peso (kg)</label>
+          <input type="number" id="peso" step="0.5" min="0" placeholder="80" required />
+        </div>
+      </div>
+
+      <label for="rep">Repeticiones</label>
+      <input type="number" id="rep" min="1" placeholder="12" required />
+
+      <button type="submit" id="btn">Guardar Serie</button>
+      <div id="msg"></div>
+    </form>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxZY_6H3hVvRlAK3koSPPkIF61rgRab_THwjJ2wDj3S_gaJl1LvkX4j06Y6FyWw5Zds/exec";
+
+    const ejerciciosPorDia = {
+      Lunes: ["Hack Squat", "Romanian Deadlifts", "Leg Extensions", "Leg Curl", "Seated Calf Raise", "Elevación de Piernas Colgado"],
+      Martes: ["Incline BB Bench Press", "Barbell Row", "Pec Dec", "Lat Pull Down", "Lateral Raise", "Cable Tricep Extensions", "Cable Curl"],
+      Jueves: ["Leg Press", "Dumbbell Stiff Leg Deadlifts", "Bulgaras", "Seated Leg Curl", "Calf Raise", "Plancha Abdominal"],
+      Viernes: ["Dumbbell Bench Press", "Machine Rows", "Seated Overhead Dumbbell Press", "Machine Chest Press", "Lateral Raise", "Dumbbell Curls"]
+    };
+
+    const semanaSel = document.getElementById("semana");
+    for (let i = 1; i <= 16; i++) {
+      const opt = document.createElement("option");
+      opt.value = `Semana ${i}`;
+      opt.textContent = `Semana ${i}`;
+      semanaSel.appendChild(opt);
+    }
+
+    const diaSel = document.getElementById("dia");
+    const ejSel = document.getElementById("ejercicio");
+    function actualizarEjercicios() {
+      ejSel.innerHTML = "";
+      ejerciciosPorDia[diaSel.value].forEach(ej => {
+        const opt = document.createElement("option");
+        opt.value = ej;
+        opt.textContent = ej;
+        ejSel.appendChild(opt);
+      });
+    }
+    diaSel.addEventListener("change", actualizarEjercicios);
+    actualizarEjercicios();
+
+    document.getElementById("fecha").valueAsDate = new Date();
+
+    document.getElementById("gymForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn");
+      const msg = document.getElementById("msg");
+      btn.disabled = true;
+      msg.textContent = "Guardando...";
+      msg.style.color = "#475569";
+
+      const payload = {
+        fecha: document.getElementById("fecha").value,
+        semana: semanaSel.value,
+        dia: diaSel.value,
+        ejercicio: ejSel.value,
+        serie: document.getElementById("serie").value,
+        peso: document.getElementById("peso").value,
+        rep: document.getElementById("rep").value
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify(payload)
+        });
+        msg.textContent = "Serie guardada en GYM 2027";
+        msg.style.color = "#16a34a";
+        const serieSel = document.getElementById("serie");
+        serieSel.value = serieSel.value === "3" ? "1" : String(Number(serieSel.value) + 1);
+      } catch (err) {
+        msg.textContent = "Error al guardar. Revisa la conexión.";
+        msg.style.color = "#dc2626";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
